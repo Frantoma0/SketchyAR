@@ -1,0 +1,1147 @@
+/* Day 8: the original Caveat Bold, converted locally to WOFF2 by the vendor script.
+   No runtime Google Fonts request; retains the full Bulgarian Cyrillic glyph set. */
+@font-face {
+  font-family: 'Caveat';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('./fonts/Caveat-Bold.woff2') format('woff2');
+}
+
+:root {
+  color-scheme: light dark;
+  --bg: #f3f4f5; --fg: #15191c; --muted: #5d676f; --line: #d8dce0;
+  --ok: #17794a; --warn: #9a5a00; --err: #b8312a; --accent: #1f55d1;
+  --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif;
+  --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0f1214; --fg: #e7eaec; --muted: #94a0a8; --line: #272d32;
+    --ok: #4cc38a; --warn: #e3a53f; --err: #ff7b70; --accent: #82a4ff;
+  }
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--bg); color: var(--fg); font: 16px/1.45 var(--font); }
+main {
+  max-width: 40rem; margin: 0 auto;
+  padding: calc(1rem + env(safe-area-inset-top, 0px)) calc(1rem + env(safe-area-inset-right, 0px))
+    calc(2rem + env(safe-area-inset-bottom, 0px)) calc(1rem + env(safe-area-inset-left, 0px));
+}
+header { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; }
+h1 { font-size: 1.6rem; margin: 0; letter-spacing: -0.01em; }
+h2 { font-size: 1rem; margin: 0 0 0.5rem; }
+.ver { font: 0.8rem var(--mono); color: var(--muted); background: none; border: 0; padding: 0.5rem 0 0.5rem 0.5rem; }
+.lead { color: var(--muted); margin: 0.25rem 0 1.25rem; }
+section { padding: 1rem 0; border-top: 1px solid var(--line); }
+dl { display: grid; grid-template-columns: max-content 1fr; gap: 0.25rem 1rem; margin: 0; }
+dt { color: var(--muted); }
+dd { margin: 0; overflow-wrap: anywhere; }
+.caps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr)); gap: 0.15rem 1rem; font: 0.85rem var(--mono); }
+.caps .yes::before { content: "✓ "; color: var(--ok); }
+.caps .no::before { content: "✗ "; color: var(--err); }
+#log { list-style: none; margin: 0; padding: 0; font: 0.75rem/1.5 var(--mono); }
+#log li { padding: 0.1rem 0; overflow-wrap: anywhere; }
+#log .warn { color: var(--warn); }
+#log .error { color: var(--err); }
+#log .debug { color: var(--muted); }
+.actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.act { min-height: 44px; padding: 0 1rem; font: inherit; color: var(--fg); background: transparent; border: 1px solid var(--line); border-radius: 8px; touch-action: manipulation; }
+.act:active { background: var(--line); }
+button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.hint, #status { color: var(--muted); font-size: 0.85rem; margin: 0.75rem 0 0; }
+
+/* Day 2 spike controls; visual design is intentionally temporary. */
+.camera-container { margin: .75rem 0; background: #000; border-radius: 10px; overflow: hidden; aspect-ratio: 16 / 9; }
+#camera-preview { display: block; width: 100%; height: 100%; object-fit: contain; }
+#day2-status { font-size: .9rem; overflow-wrap: anywhere; }
+.benchmark-result { max-height: 20rem; overflow: auto; border: 1px solid var(--line); border-radius: 10px; padding: .75rem; background: var(--bg); font: .75rem/1.5 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; }
+.act:disabled { opacity: .45; cursor: wait; }
+
+
+/* Day 3 camera benchmark: same <video> element in small and fullscreen views. */
+.camera-stage { position: relative; width: 100%; height: 100%; overflow: hidden; }
+.camera-stage #camera-preview { display: block; width: 100%; height: 100%; object-fit: contain; background: #050708; }
+.day3-art { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; pointer-events: none; opacity: .55; }
+.day3-art[hidden], .day3-fullscreen[hidden] { display: none !important; }
+.day3-select { min-height: 44px; max-width: 100%; padding: .5rem; color: var(--fg); background: var(--bg); border: 1px solid var(--line); border-radius: 8px; }
+.day3-label { font-size: .9rem; }
+.day3-fullscreen { position: fixed; inset: 0; width: 100vw; height: 100dvh; z-index: 1000; background: #030406; overflow: hidden; }
+.day3-full-stage { position: absolute; inset: 0; width: 100%; height: 100%; }
+.day3-fullscreen .camera-stage #camera-preview { object-fit: cover; }
+.day3-fullscreen .camera-stage .day3-art { object-fit: contain; }
+.day3-full-hud { position: absolute; z-index: 2; left: 0; right: 0; bottom: 0; padding: 12px calc(12px + env(safe-area-inset-right, 0px)) calc(14px + env(safe-area-inset-bottom, 0px)) calc(12px + env(safe-area-inset-left, 0px)); background: linear-gradient(transparent, rgba(0,0,0,.86) 12%); color: #fff; }
+.day3-full-hud .act { color: #fff; background: rgba(25, 30, 36, .78); border-color: rgba(255,255,255,.45); font-size: .78rem; padding: 0 .55rem; }
+.day3-full-hud .actions { gap: .4rem; }
+.day3-hud-head { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+.day3-full-hud p { font-size: .78rem; margin: .4rem 0 .8rem; }
+body.day3-fullscreen-open { overscroll-behavior: none; }
+
+
+/* Day 4 Drawing shell. Final Figma UI replaces only controls/assets, not camera lifecycle. */
+.drawing-screen[hidden], .drawing-overlay-grid[hidden] { display: none !important; }
+.drawing-screen { position: fixed; inset: 0; z-index: 1200; width: 100%; height: 100vh; height: 100dvh; overflow: hidden; background: #050606; color: #fff; isolation: isolate; }
+.drawing-video-stage { position: absolute; inset: 0; overflow: hidden; background: #090b0c; }
+#drawing-camera { position: absolute; inset: 0; width: 100%; height: 100%; display: block; object-fit: cover; background: #090b0c; }
+.drawing-overlay-grid { position: absolute; inset: 0; pointer-events: none; opacity: .5; background-image: linear-gradient(to right, rgba(239,240,241,.3) 1px, transparent 1px), linear-gradient(to bottom, rgba(239,240,241,.3) 1px, transparent 1px); background-size: 12.5% 12.5%; }
+.drawing-top-controls { position: absolute; inset: 0 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: calc(env(safe-area-inset-top, 0px) + 16px) calc(env(safe-area-inset-right, 0px) + 16px) 14px calc(env(safe-area-inset-left, 0px) + 16px); background: linear-gradient(rgba(0,0,0,.75), rgba(0,0,0,0)); }
+.drawing-title { font-size: .82rem; font-weight: 600; letter-spacing: .02em; text-shadow: 0 1px 4px #000; }
+.drawing-bottom-controls { position: absolute; inset: auto 0 0; display: flex; flex-direction: column; gap: 9px; padding: 32px calc(env(safe-area-inset-right, 0px) + 16px) calc(env(safe-area-inset-bottom, 0px) + 16px) calc(env(safe-area-inset-left, 0px) + 16px); background: linear-gradient(transparent, rgba(0,0,0,.88) 26%, rgba(0,0,0,.93)); }
+.drawing-btn { min-height: 44px; border-radius: 12px; padding: 8px 12px; font: 600 13px/1.3 var(--font); color: white; border: 1px solid rgba(255,255,255,.55); background: rgba(12,17,20,.78); touch-action: manipulation; }
+.drawing-btn:disabled { opacity: .4; }
+.drawing-controls-row { display: flex; flex-wrap: wrap; gap: 8px; }
+.drawing-camera-status { color: #e6eef4; font-size: .8rem; margin: 0; }
+.drawing-slider-label { display: flex; justify-content: space-between; gap: 8px; font-size: .82rem; }
+#day4-opacity { width: 100%; accent-color: #e4e8ee; height: 28px; }
+.drawing-note { font-size: .7rem; margin: 0; color: #c3cbd2; }
+body.drawing-open { overscroll-behavior: none; }
+@media (max-width: 380px) { .drawing-btn { padding: 7px 8px; font-size: .74rem; } .drawing-title { font-size: .75rem; } }
+@media (orientation: landscape) { .drawing-bottom-controls { max-width: 560px; margin: auto; } }
+
+/* v0.4.12 — wallpaper is a layer of the fixed Home view (always the full viewport).
+   html keeps only a colour equal to the texture's average (#f6f6f6), so any strip that
+   iOS paints outside the web view does not show a seam. */
+   html.sketchy-home-active {
+    min-height: 100%;
+    min-height: 100lvh;
+    overflow: visible;
+    background-color: #f6f6f6;
+    background-image: var(--sketchy-home-image, none);
+    background-position: center center;
+    background-size: cover;
+    background-repeat: no-repeat;
+  }
+  .sketchy-home::before {
+    content: none;
+  }
+  body.sketchy-home-active {
+    background: transparent;
+    overflow: hidden !important;
+  }
+body.sketchy-home-active { background: transparent; overflow: hidden !important; }
+.sketchy-home[hidden], #developer-screen[hidden], .home-message[hidden] { display: none !important; }
+.sketchy-home {
+  position: fixed; inset: 0; z-index: 900;
+  width: 100%; height: 100%; margin: 0; padding: 0;
+  background: transparent; color: #222;
+  overflow: hidden !important;
+  overscroll-behavior: none;
+  touch-action: auto;
+}
+/* Safe fallback if JS fails: the group is still visible near its intended place. */
+.sketchy-home-group {
+  position: absolute;
+  left: max(10px, calc((100% - 351.43px) / 2));
+  top: calc(env(safe-area-inset-top, 0px) + 8px);
+  --g: 20px; /* gap between sections in design units; home.ts sets 20px / scale */
+  width: 351.43px; height: calc(643px + 5 * var(--g));
+  transform: scale(.92); transform-origin: top left;
+  contain: layout style;
+  z-index: 1;
+}
+.home-pill, .home-save {
+  z-index: 1; position: absolute; display: grid; place-items: center; padding: 0;
+  border: 0; background: transparent; -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation; cursor: pointer;
+}
+.home-pill:focus-visible, .home-save:focus-visible {
+  outline: 3px solid #4e555b; outline-offset: 1px; border-radius: 22px;
+}
+.home-pill:active, .home-save:active { transform: translateY(1px) scale(.985); }
+.home-pill-bg, .home-square-bg, .home-floppy {
+  pointer-events: none; user-select: none; -webkit-user-drag: none;
+}
+.home-pill-bg { position: absolute; width: 100%; height: 100%; object-fit: fill; }
+.home-pill-text, .home-old-heading {
+  position: relative; z-index: 1; margin: 0; color: #55504d; white-space: nowrap;
+  font-family: 'Caveat', cursive; font-style: normal; font-weight: 700;
+  line-height: 1; letter-spacing: 0;
+  text-shadow: 0 1px 0 rgba(255,255,255,.55), 0 1px 2px rgba(70,70,70,.18);
+}
+.home-pill-text {
+  display: flex; align-items: center; justify-content: center;
+  width: 100%; height: 100%; box-sizing: border-box; padding: 0 12px;
+  text-align: center; pointer-events: none;
+  /* Caveat has a visual baseline lower than its bounding box. Shift only glyphs, never the graphic button. */
+  transform: translateY(-5px);
+}
+/* Figma order (content origin 0,0), every gap = --g (20 CSS px after scaling):
+   new 0–89 · load 89–178 · heading 178–219 · polaroids 219–572 (2 rows of 176.5) · footer 71. */
+.home-new { left: 8px; top: 0; width: 333.64px; height: 89px; }
+.home-load { left: 13px; top: calc(89px + var(--g)); width: 333.64px; height: 89px; }
+.home-new-text, .home-load-text { font-size: 37.35px; }
+.home-old-heading {
+  z-index: 1; position: absolute; left: 8px; top: calc(178px + 2 * var(--g));
+  height: 41px; display: flex; align-items: center;
+  font-size: 37.35px;
+}
+/* Only the polaroid gallery scrolls. Home page, top buttons and footer remain fixed. */
+.home-project-grid {
+  z-index: 1; position: absolute;
+  left: 0; top: calc(219px + 3 * var(--g)); width: 351.43px; height: calc(353px + var(--g));
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: none; grid-auto-rows: 176.5px;
+  align-content: start; column-gap: 20px; row-gap: var(--g);
+  overflow-x: hidden; overflow-y: auto;
+  min-height: 0; overscroll-behavior-y: contain; touch-action: pan-y;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none; position: absolute;
+}
+.home-project-grid::-webkit-scrollbar { display: none; }
+.home-project-tile { position: relative; min-width: 0; min-height: 0; pointer-events: none; }
+.home-project-tile img { display: block; width: 100%; height: 100%; object-fit: fill; }
+.home-offline { left: 11px; top: calc(572px + 5 * var(--g)); width: 264px; height: 71px; }
+.home-offline-text { font-size: 33.79px; }
+.home-offline-indicator {
+  position: absolute; z-index: 2; left: 26px; top: 50%; transform: translateY(-50%);
+  width: 10px; height: 10px; border-radius: 50%; border: 1.5px solid #68615e;
+  background: rgba(255,255,255,.4); pointer-events: none;
+}
+.home-offline-indicator[data-core-ready="true"] { background: #51504c; }
+.home-save { left: 282px; top: calc(572px + 5 * var(--g)); width: 66.79px; height: 68.93px; }
+.home-square-bg { position: absolute; width: 100%; height: 100%; object-fit: contain; }
+.home-floppy { position: relative; width: 51%; height: 58%; object-fit: contain; }
+.home-message {
+  position: absolute; z-index: 2; left: 6%; right: 6%; bottom: calc(env(safe-area-inset-bottom, 0px) + 16px);
+  padding: 13px 16px; border: 1px solid rgba(30,30,30,.65);
+  border-radius: 14px; background: rgba(255,255,255,.97);
+  box-shadow: 0 6px 16px rgba(0,0,0,.14);
+  text-align: center; font: 600 clamp(12px, 3.4vw, 15px)/1.35 var(--font);
+}
+.developer-back { margin-bottom: 12px; }
+
+/* Day 4 completion: independently layered offline details panel. No second safe-area inset
+   applied to the Figma group, whose offsets are already measured in home.ts. */
+.offline-dialog-backdrop[hidden] { display: none !important; }
+.offline-dialog-backdrop {
+  position: fixed; inset: 0; z-index: 1600;
+  display: flex; justify-content: center; align-items: center;
+  padding: max(20px, env(safe-area-inset-top, 0px))
+           max(18px, env(safe-area-inset-right, 0px))
+           max(24px, env(safe-area-inset-bottom, 0px))
+           max(18px, env(safe-area-inset-left, 0px));
+  background: rgba(19,20,20,.57); overscroll-behavior: contain;
+}
+.offline-dialog {
+  position: relative; width: min(100%, 390px); max-height: 100%; overflow-y: auto;
+  padding: 25px 18px 19px; border: 2px solid #5c5753; border-radius: 23px;
+  background-color: #fbfaf7; color: #403d39;
+  box-shadow: 0 4px 0 #fff inset, 2px 5px 0 rgba(80,72,65,.22), 0 18px 38px rgba(0,0,0,.23);
+  font-family: var(--font); -webkit-overflow-scrolling: touch;
+}
+.offline-dialog h2 { margin: 0 30px 4px 0; font: 700 33.79px/1.1 'Caveat', cursive; }
+.offline-dialog > p { margin: 0 0 12px; line-height: 1.4; font-size: 13px; }
+.offline-close {
+  position: absolute; right: 12px; top: 8px; width: 44px; height: 44px;
+  border: 0; border-radius: 12px; font: 32px/1 var(--font); color: #555;
+  background: transparent; cursor: pointer;
+}
+.offline-status-row {
+  display: flex; gap: 16px; justify-content: space-between; align-items: baseline;
+  padding: 12px 0; border-bottom: 1px solid #dcd6d0; font-size: 13px;
+}
+.offline-status-row strong { text-align: right; font-size: 12px; font-weight: 600; }
+.offline-dialog .offline-dialog-note { margin: 13px 0 4px; color: #706965; font-size: 12px; }
+.offline-dialog .offline-dialog-action-status { min-height: 1em; color: #625e59; font-size: 12px; }
+.offline-dialog-actions { display: flex; gap: 8px; margin-top: 12px; }
+.offline-dialog-actions button {
+  flex: 1; min-height: 44px; border: 1.5px solid #6a6460; border-radius: 16px;
+  background: #fff; color: #393633; font: 600 13px/1.2 var(--font); cursor: pointer;
+}
+.offline-dialog-actions button:disabled { opacity: .5; cursor: wait; }
+@media (max-width: 355px) {
+  .offline-dialog-actions { flex-direction: column; }
+}
+
+/* Drawing: art scales independently of fixed full-bleed camera. */
+#drawing-camera { object-fit: cover !important; }
+.drawing-artwork {
+  position: absolute; z-index: 1; top: 48%; left: 50%; width: min(70vw, 360px);
+  max-height: 56dvh; display: flex; align-items: center; justify-content: center;
+  transform: translate(-50%, -50%) scale(var(--artwork-scale, 1));
+  transform-origin: center center; pointer-events: none;
+  will-change: transform;
+}
+/* Rule-of-thirds grid is a fixed camera guide, never a drawing transform. */
+.drawing-overlay-grid {
+  position: absolute; inset: 0; z-index: 3; width: 100%; height: 100%;
+  pointer-events: none; touch-action: none; opacity: 1;
+  background: none; background-image: none; background-size: auto; border: 0;
+}
+.drawing-gridline { position: absolute; background: rgba(255,255,255,.42); box-shadow: 0 0 1px rgba(0,0,0,.56); pointer-events:none; }
+.drawing-gridline-v { top:0; bottom:0; width:1px; }
+.drawing-gridline-h { left:0; right:0; height:1px; }
+.drawing-gridline-v1 { left:33.333333%; }
+.drawing-gridline-v2 { left:66.666667%; }
+.drawing-gridline-h1 { top:33.333333%; }
+.drawing-gridline-h2 { top:66.666667%; }
+.drawing-user-image { display: block; max-width: 100%; max-height: 56dvh; height: auto; object-fit: contain; }
+.drawing-user-image[hidden] { display: none !important; }
+#day4-scale { width: 100%; accent-color: #e4e8ee; height: 28px; }
+@media (max-height: 680px) {
+ .drawing-artwork { max-height: 46dvh; }
+ .drawing-user-image { max-height: 46dvh; }
+}
+/* Real gestures act on the artwork, never the camera or page viewport. */
+html.drawing-open, body.drawing-open {
+  width: 100%; height: 100%; overflow: hidden !important; overscroll-behavior: none;
+}
+.drawing-screen, .drawing-video-stage { overscroll-behavior: none; }
+.drawing-video-stage {
+  touch-action: none; -webkit-user-select: none; user-select: none;
+  -webkit-touch-callout: none;
+}
+#drawing-camera, #drawing-artwork, .drawing-user-image, .drawing-overlay-grid {
+  -webkit-user-select: none; user-select: none; -webkit-user-drag: none;
+  touch-action: none; pointer-events: none;
+}
+.drawing-top-controls, .drawing-bottom-controls { z-index: 5; }
+.drawing-artwork {
+  transform: translate(-50%, -50%) translate3d(var(--artwork-x, 0px), var(--artwork-y, 0px), 0)
+    rotate(var(--artwork-angle, 0deg)) scale(var(--artwork-scale, 1));
+}
+
+/* If a WebKit PWA reports a short 100dvh, prevent a white strip below the video. */
+body.drawing-open { background: #090b0c !important; }
+.drawing-screen { min-height: 100vh; }
+
+/* Day 4.5: reliable boot fallback: Home must be visible even without optional modules. */
+#sketchy-home:not([hidden]) { display: block; }
+#startup-fallback { position: fixed; z-index: 10000; inset: 0; display: flex; flex-direction: column;
+  justify-content: center; align-items: center; text-align: center; gap: 14px; padding: 30px;
+  background: #f8f7f3; color: #3b3938;
+  font-family: -apple-system, system-ui, sans-serif; }
+#startup-fallback a { display: inline-block; padding: 12px 18px; border: 1px solid #45413e;
+  border-radius: 22px; color: inherit; text-decoration: none; background: #fff; }
+#startup-fallback[hidden] { display: none !important; }
+
+/* Day 4.17 — Figma graphite camera UI, gallery-first, full-length progress slider. */
+.drawing-screen .drawing-top-controls.sketch-camera-top {
+  position: absolute; inset: 0 0 auto 0; display:flex; align-items:center;
+  justify-content:space-between; background: none; z-index: 15;
+  padding: calc(env(safe-area-inset-top, 0px) + 8px) max(18px, env(safe-area-inset-right, 0px)) 0 max(18px, env(safe-area-inset-left, 0px));
+}
+.sketch-camera-top button, .sketch-camera-actions button { background:none; border:0; padding:0; cursor:pointer; -webkit-tap-highlight-color:transparent; touch-action:manipulation; }
+.sketch-camera-top button img, .sketch-camera-actions button img { display:block; width:100%; height:100%; object-fit:fill; pointer-events:none; user-select:none; }
+.sketch-camera-top button:focus-visible, .sketch-camera-actions button:focus-visible { outline: 2px solid white; outline-offset:2px; border-radius:16px; }
+.sketch-camera-back, .sketch-camera-change-image { width:63px; height:51px; flex:none; }
+/* Both Figma control images have the same 63×51 viewBox; preserve their exact proportions. */
+.drawing-screen .drawing-bottom-controls.sketch-camera-bottom {
+  position:absolute; inset:auto max(16px, env(safe-area-inset-right, 0px)) calc(env(safe-area-inset-bottom, 0px) + 12px) max(16px, env(safe-area-inset-left, 0px));
+  width:auto; max-width:420px; margin-inline:auto; padding:0;
+  display:flex; flex-direction:column; gap:8px; background:none; z-index:15;
+}
+.sketch-camera-slider-label-row { display:flex; align-items:baseline; justify-content:space-between; gap:10px; padding-inline:6px; }
+.sketch-camera-slider-title { color:#faf9f7; font:700 27px/1.1 'Caveat',cursive; text-shadow:0 1px 4px rgba(0,0,0,.95),0 0 8px #000; }
+.sketch-camera-slider-value { color:#fff; font:700 19px/1.1 'Caveat',cursive; text-shadow:0 1px 4px black; }
+.sketch-camera-slider-wrap { position:relative; height:43px; margin:0 0 2px; min-width:0; }
+/* Full-width Figma white tray; the graphite bar is revealed only up to the thumb. */
+.sketch-camera-slider-back { position:absolute; left:0; right:0; top:2px; width:100%; height:39px; object-fit:fill; pointer-events:none; }
+.sketch-camera-slider-track { position:absolute; left:10px; width:calc(100% - 20px); top:45%; height:15px; transform:translateY(-50%); overflow:hidden; border-radius:999px; }
+.sketch-camera-slider-rail { position:absolute; inset:0; width:100%; height:100%; object-fit:fill; pointer-events:none; -webkit-clip-path:inset(0 calc(100% - var(--opacity-percent,50%)) 0 0 round 999px); clip-path:inset(0 calc(100% - var(--opacity-percent,50%)) 0 0 round 999px); }
+.sketch-camera-slider-thumb { position:absolute; left:var(--opacity-percent,50%); top:50%; transform:translate(-50%, -50%); width:25px; height:26px; pointer-events:none; z-index:2; }
+#sketch-camera-opacity { appearance:none; -webkit-appearance:none; background:transparent; position:absolute; left:-12.5px; top:-14px; width:calc(100% + 25px); height:43px; margin:0; touch-action:pan-x; z-index:3; cursor:pointer; }
+/* Day 5 final iPhone polish: remove native range focus rectangle only. */
+#sketch-camera-opacity { outline: none; box-shadow: none; -webkit-tap-highlight-color: transparent; }
+#sketch-camera-opacity:focus, #sketch-camera-opacity:focus-visible { outline: none; box-shadow: none; }
+#sketch-camera-opacity::-webkit-slider-runnable-track { background:transparent; height:40px; }
+#sketch-camera-opacity::-webkit-slider-thumb { appearance:none; -webkit-appearance:none; width:30px; height:40px; background:transparent; border:0; outline:none; box-shadow:none; }
+#sketch-camera-opacity::-moz-range-track { background:transparent; }
+#sketch-camera-opacity::-moz-range-thumb { width:30px; height:40px; border:0; background:transparent; }
+.sketch-camera-actions { display:flex; align-items:center; justify-content:space-between; gap:4px; width:100%; }
+.sketch-camera-icon { flex:0 1 79px; min-width:0; aspect-ratio:79 / 69; position:relative; }
+.sketch-camera-icon img { object-fit:contain !important; }
+.sketch-camera-icon:disabled { opacity:.4; }
+.sketch-camera-status { color:white; font-size:13px; text-align:center; text-shadow:0 2px 3px #000; min-height:0; }
+.sketch-camera-status:empty { display:none; }
+.sketch-camera-retry:not([hidden]) { background:rgba(255,255,255,.94); border:1px solid #777; border-radius:13px; color:#333; min-height:40px; }
+.drawing-legacy-controls { display:none !important; }
+/* Artwork uses one CSS transform; mirroring never changes the live video stream. */
+.drawing-artwork {
+  transform:translate(-50%,-50%) translate3d(var(--artwork-x,0px),var(--artwork-y,0px),0)
+    rotate(var(--artwork-angle,0deg)) scale(var(--artwork-scale,1)) scaleX(var(--artwork-mirror,1));
+}
+/* Let the grid be independently enabled without replacing an imported picture. */
+.drawing-artwork { isolation:isolate; aspect-ratio:3/4; display:flex; align-items:center; justify-content:center; }
+.drawing-overlay-grid:not([hidden]) { position:absolute; inset:0; z-index:3; width:100%; height:100%; opacity:1; }
+.drawing-user-image:not([hidden]) { position:relative; z-index:1; }
+@media (max-height:720px) {
+  .drawing-screen .drawing-top-controls.sketch-camera-top { padding-top:calc(env(safe-area-inset-top,0px) + 4px); }
+  .drawing-screen .drawing-bottom-controls.sketch-camera-bottom { gap:3px; bottom:calc(env(safe-area-inset-bottom,0px) + 4px); }
+  .sketch-camera-icon { max-height:60px; }
+  .sketch-camera-slider-wrap { height:39px; }
+}
+
+/* Day 5: clickable persisted gallery previews, keeping the graphite polaroid SVG/PNG frame. */
+.home-project-tile.home-project-saved {
+  pointer-events: auto; cursor: pointer; position: relative; padding: 0; margin: 0;
+  border: 0; border-radius: 0; background: transparent; min-width: 0;
+  -webkit-tap-highlight-color: transparent; touch-action: pan-y;
+}
+.home-project-saved:focus-visible { outline: 2px solid #5c5149; outline-offset: 1px; }
+/* Exact photo cut-out in the supplied transparent polaroid.png. The original
+   frame remains on top. The window clips any photo and includes the whole square.
+   All values relative to the Figma polaroid element, not to the camera image. */
+.home-project-saved .home-project-photo-window {
+  position: absolute; left: 7.1%; top: 6.9%; width: 85.8%; height: 73.6%;
+  display: block; overflow: hidden; z-index: 0; background: #faf9f7;
+  pointer-events: none;
+}
+.home-project-saved .home-project-preview {
+  position: absolute; inset: 0; display: block; width: 100%; height: 100%;
+  object-fit: cover; object-position: center center; border: 0;
+  pointer-events: none;
+}
+/* Day 24: the saved Sketch preview is transparent, so show it fully on paper.
+   Keep original photo thumbnails and Home layout completely unchanged. */
+.home-project-saved .home-project-preview.home-project-preview-sketch {
+  object-fit: contain;
+  object-position: center center;
+}
+.home-project-saved .home-project-frame {
+  position: absolute; inset: 0; width: 100%; height: 100%; object-fit: fill;
+  pointer-events: none; z-index: 1;
+}
+
+
+/* Day 7: subtle graphite project controls. Polaroid art and safe-area sizing are unchanged. */
+.home-project-saved .home-project-open {
+  position:absolute; inset:0; width:100%; height:100%; padding:0; margin:0;
+  border:0; background:transparent; cursor:pointer; touch-action:pan-y;
+  -webkit-tap-highlight-color:transparent;
+}
+/* Day 17: the title itself is a real button. Same caption baseline and Figma layout. */
+.home-project-open:focus-visible, .home-project-caption:focus-visible,
+.home-project-edit-trigger:focus-visible { outline: 2px solid #645c54; outline-offset: -1px; }
+.home-project-caption {
+  position:absolute; z-index:3; left:10%; right:8%; bottom:0;
+  display:block; width:auto; max-width:82%; height:44px; margin:0; padding:14px 0 0;
+  color:#544e48; font:700 17px/1 'Caveat',cursive;
+  text-align:left; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+  border:0; background:transparent; border-radius:5px;
+  cursor:pointer; touch-action:manipulation; -webkit-tap-highlight-color:transparent;
+  text-shadow:0 1px 0 #fff;
+}
+.home-project-caption:active { background:rgba(85,79,74,.10); }
+/* Pencil and bin are sibling buttons with unchanged 44px non-overlapping touch targets.
+   Center distance = 46px; artwork = 29px; moving each icon 5.5px inward
+   produces a precise 46 - 29 - 2*5.5 = 6px visible artwork gap. */
+.home-project-edit-trigger {
+  position:absolute; z-index:4; top:4%; right:calc(4% + 46px);
+  width:44px; height:44px; margin:0; padding:0;
+  display:grid; place-items:center; border:0; border-radius:12px;
+  background:transparent; cursor:pointer; touch-action:manipulation;
+  -webkit-tap-highlight-color:transparent;
+}
+.home-project-edit-trigger img {
+  display:block; position:relative; left:5.5px; width:29px; height:29px; object-fit:contain;
+  pointer-events:none; user-select:none; -webkit-user-drag:none;
+}
+.home-project-edit-trigger:active img { transform:scale(.96); }
+/* Day 7.1: user-supplied graphite bin in the top-right photo corner.
+   44px touch target; the visible 27px icon stays inside the photo and avoids
+   the frame border. This is a sibling of the open-project button. */
+.home-project-delete-trigger {
+  position:absolute; z-index:4; top:4%; right:4%;
+  width:44px; height:44px; margin:0; padding:0;
+  display:grid; place-items:center; border:0;
+  border-radius:12px; background:transparent;
+  cursor:pointer; touch-action:manipulation;
+  -webkit-tap-highlight-color:transparent;
+}
+.home-project-delete-trigger img {
+  display:block; position:relative; left:-5.5px; width:29px; height:29px;
+  object-fit:contain; pointer-events:none; user-select:none;
+  -webkit-user-drag:none;
+}
+.home-project-delete-trigger:focus-visible {
+  outline:2px solid #645c54; outline-offset:-2px;
+}
+.home-project-delete-trigger:active img { transform:scale(.96); }
+.project-dialog-backdrop[hidden], .project-dialog [hidden] { display:none !important; }
+.project-dialog-backdrop {
+  position:fixed; inset:0; z-index:1700; padding: max(18px, env(safe-area-inset-top,0px))
+    max(18px, env(safe-area-inset-right,0px)) max(18px, env(safe-area-inset-bottom,0px))
+    max(18px, env(safe-area-inset-left,0px));
+  display:flex; align-items:center; justify-content:center;
+  background:rgba(25,22,21,.60); overscroll-behavior:contain;
+}
+.project-dialog {
+  position:relative; width:min(100%,390px); max-height:100%; overflow-y:auto;
+  background:#fbfaf7; color:#403a35; border:2px solid #635d58; border-radius:22px;
+  padding:22px 17px 18px; box-shadow:inset 0 3px 0 #fff, 0 15px 30px rgba(0,0,0,.28);
+  -webkit-overflow-scrolling:touch;
+}
+.project-dialog h2 { margin:0 42px 4px 0; font:700 34px/1.1 'Caveat',cursive; }
+.project-dialog p { margin:4px 0 14px; font:14px/1.4 var(--font); overflow-wrap:anywhere; }
+.project-dialog-close {
+  position:absolute; right:10px; top:6px; width:44px; height:44px;
+  border:0; border-radius:12px; background:transparent; color:#4f4945;
+  font:32px/1 var(--font); cursor:pointer;
+}
+.project-dialog-buttons { display:flex; flex-direction:column; gap:10px; margin-top:12px; }
+.project-dialog-buttons button {
+  min-height:44px; border:1.5px solid #655e58; border-radius:15px;
+  background:#fff; color:#443f3b; font:600 15px/1.2 var(--font);
+  padding:8px 12px; cursor:pointer; touch-action:manipulation;
+}
+.project-dialog-buttons button:disabled { opacity:.5; cursor:wait; }
+.project-dialog-buttons .project-dialog-danger-link,
+.project-dialog-buttons .project-dialog-danger { border-color:#974b45; color:#8c2d29; }
+.project-dialog-inline { flex-direction:row; }
+.project-dialog-inline button { flex:1; }
+#project-rename-form label { display:block; font-size:13px; font-weight:600; margin-bottom:8px; }
+#project-rename-input {
+  width:100%; min-height:44px; border:1.5px solid #77706a; border-radius:12px;
+  padding:10px; font:16px var(--font); color:#302c29; background:#fff;
+}
+.project-dialog .project-dialog-warning { font-size:13px; color:#6b3c38; }
+.project-dialog .project-dialog-error { color:#a32925; font-weight:600; }
+@media (max-width:355px) { .project-dialog-inline { flex-direction:column; } }
+
+
+/* Day 16: small backup bubble. It is a visual OVERLAY and never participates in
+   the original Figma vertical layout; button coordinates, gaps and scaling stay intact. */
+.home-backup-popover[hidden], .home-backup-dialog-backdrop[hidden],
+.home-backup-panel [hidden] { display: none !important; }
+.home-backup-popover {
+  position: absolute; z-index: 25;
+  right: 8px; bottom: calc(71px + 10px); width: 235px;
+  padding: 8px; border: 2px solid #615b55; border-radius: 19px;
+  background: #faf8f3; color: #3a3834;
+  box-shadow: 2px 4px 0 rgba(104,96,88,.32), 0 9px 22px rgba(37,34,30,.22);
+}
+.home-backup-popover::after {
+  content: ''; position: absolute; right: 23px; bottom: -10px;
+  width: 15px; height: 15px; background: #faf8f3;
+  border-right: 2px solid #615b55; border-bottom: 2px solid #615b55;
+  transform: rotate(45deg);
+}
+.home-backup-popover button {
+  position: relative; z-index: 1; width: 100%; min-height: 47px;
+  display: flex; align-items: center; gap: 9px;
+  padding: 7px 9px; border: 0; background: transparent;
+  color: #3d3a37; font: 700 26px/1.0 'Caveat',cursive;
+  text-align: left; cursor: pointer; touch-action: manipulation;
+}
+.home-backup-popover button + button { border-top: 1px solid #c9c2b8; }
+.home-backup-popover button span { width: 29px; text-align: center; font: 24px/1 var(--font); }
+.home-backup-popover button:active { background: #eae5db; border-radius: 9px; }
+.home-backup-popover button:focus-visible { outline: 2px solid #605c56; outline-offset: -1px; border-radius: 8px; }
+.home-backup-dialog-backdrop {
+  position: fixed; inset: 0; z-index: 1700;
+  display: flex; align-items: center; justify-content: center;
+  padding: max(20px, env(safe-area-inset-top, 0px))
+           max(18px, env(safe-area-inset-right, 0px))
+           max(24px, env(safe-area-inset-bottom, 0px))
+           max(18px, env(safe-area-inset-left, 0px));
+  background: rgba(22,23,24,.58); overscroll-behavior: contain;
+}
+.home-backup-panel {
+  position: relative; width: min(100%, 390px); max-height: 100%;
+  overflow-y: auto; padding: 24px 18px 18px;
+  border: 2px solid #615b55; border-radius: 24px;
+  background: #faf9f5; color: #423e3a;
+  box-shadow: 0 4px 0 #fff inset, 3px 5px 0 rgba(90,83,74,.25), 0 18px 38px rgba(0,0,0,.20);
+  font-family: var(--font); -webkit-overflow-scrolling: touch;
+}
+.home-backup-panel h2 { margin: 0 44px 8px 0; font: 700 35px/1.05 'Caveat',cursive; }
+.home-backup-panel > p { margin: 9px 0; font-size: 13px; line-height: 1.45; overflow-wrap: anywhere; }
+.home-backup-close {
+  position: absolute; right: 9px; top: 6px; width: 44px; height: 44px;
+  background: transparent; border: 0; border-radius: 12px;
+  color: #514c47; font: 34px/1 var(--font); cursor: pointer;
+}
+.home-backup-status { padding: 12px; background: #f0ece6; border: 1px solid #cbc2b9;
+  border-radius: 13px; min-height: 56px; font-weight: 600; }
+.home-backup-status[data-error="true"] { border-color: #9c5852; color: #793832; }
+.home-backup-panel .home-backup-warning { color: #78634f; font-size: 12px; }
+.home-backup-actions { display: flex; flex-direction: column; gap: 10px; margin: 15px 0; }
+.home-backup-actions button {
+  min-height: 48px; padding: 9px 12px; border: 1.5px solid #68615c;
+  border-radius: 16px; background: #fffdf9; color: #37332f;
+  font: 700 19px/1.2 'Caveat',cursive; cursor: pointer;
+  box-shadow: 1px 2px 0 rgba(109,99,89,.25);
+}
+.home-backup-actions button:disabled { opacity: .45; cursor: not-allowed; }
+.home-backup-actions .home-backup-restore { border-color: #5e574c; }
+.home-backup-panel .home-backup-limits { margin-top: 14px; color: #756d64; font-size: 11px; }
+
+/* Day 17: minimal edit-route placeholder. Later Generator UI work (Days 18–21)
+   replaces the contents, never the home-screen sizing or saved-project data. */
+.day17-edit-screen[hidden] { display:none !important; }
+.day17-edit-screen {
+  position:fixed; z-index:1800; inset:0; width:100%; height:100dvh;
+  overflow:auto; overscroll-behavior:contain; background:#f5f0e8;
+  color:#45403b; padding:calc(22px + env(safe-area-inset-top,0px))
+    calc(18px + env(safe-area-inset-right,0px))
+    calc(22px + env(safe-area-inset-bottom,0px))
+    calc(18px + env(safe-area-inset-left,0px));
+  background-image:repeating-linear-gradient(135deg,transparent 0px,transparent 7px,rgba(80,70,60,.015) 8px);
+}
+.day17-edit-top { display:flex; align-items:center; gap:12px; max-width:500px; margin:0 auto 30px; }
+.day17-edit-top h2 { margin:0; font:700 clamp(28px,7vw,39px)/1.05 'Caveat',cursive; }
+.day17-edit-back, .day17-edit-return {
+  min-height:44px; padding:6px 14px; border:2px solid #5f5751; border-radius:14px;
+  background:#fdfbf7; color:#49433d; font:700 19px/1.2 'Caveat',cursive;
+  box-shadow:2px 3px 0 rgba(75,66,57,.17); touch-action:manipulation;
+}
+.day17-edit-card {
+  max-width:500px; margin:auto; padding:24px 18px; border:2px solid #655d55;
+  border-radius:22px; background:rgba(255,255,255,.68); text-align:center;
+  box-shadow:3px 5px 0 rgba(76,65,54,.10);
+}
+.day17-edit-project-label { margin:0; font:600 14px/1.4 var(--font); color:#77706a; }
+.day17-edit-project-name { margin:2px 0 15px; overflow-wrap:anywhere; font:700 28px/1.2 'Caveat',cursive; }
+.day17-edit-preview-placeholder {
+  display:grid; place-items:center; height:150px; border:2px dashed #a59c92;
+  background:#fdfcf8; color:#7b7169; font:700 75px/1 'Caveat',cursive;
+  border-radius:15px;
+}
+.day17-edit-card h3 { margin:18px 0 6px; font:700 30px/1.1 'Caveat',cursive; }
+.day17-edit-card p#day17-edit-info { max-width:35ch; margin:0 auto 21px; line-height:1.5; }
+body.day17-edit-open { overflow:hidden; }
+
+/* Day 18: read-only source preview within the existing graphite edit shell.
+   Responsive; no changes to the Home Figma positions or Polaroid layout. */
+.day17-edit-preview-placeholder { overflow:hidden; position:relative; }
+.day17-edit-preview-placeholder #day18-preview-empty[hidden],
+.day17-edit-preview-placeholder #day18-original-preview[hidden] { display:none !important; }
+#day18-original-preview { width:100%; height:100%; object-fit:contain; display:block;
+  background:#fdfcf8; border-radius:12px; }
+.day17-edit-card .day18-preview-note { margin:10px 0 6px; font:13px/1.45 var(--font);
+  color:#6d635a; text-wrap:balance; }
+
+
+/* Day 19: compact graphite Generator shell. Scoped to editor; Home positioning untouched.
+   The SVG backgrounds are the original user-supplied Group 37/27/48 assets. */
+.day17-edit-screen { background:#f6f5f1; background-image:repeating-linear-gradient(135deg,transparent 0px,transparent 8px,rgba(80,70,60,.025) 9px);
+  padding:calc(env(safe-area-inset-top,0px) + 10px) max(12px,env(safe-area-inset-right,0px))
+    calc(env(safe-area-inset-bottom,0px) + 24px) max(12px,env(safe-area-inset-left,0px));
+  -webkit-overflow-scrolling:touch; }
+.day19-editor { width:min(100%, 470px); margin:0 auto; }
+.day19-header { margin:0 auto 12px; width:100%; max-width:none; min-height:62px;
+  justify-content:space-between; gap:8px; }
+.day19-header h2 { flex:1; text-align:center; font:700 clamp(26px,7.5vw,36px)/1.05 'Caveat',cursive;
+  overflow-wrap:anywhere; }
+.day19-icon-button, .day19-header-end { width:54px; height:54px; min-width:54px;
+  position:relative; display:grid; place-items:center; border:0; padding:0;
+  background:transparent; box-shadow:none; flex-shrink:0; }
+.day19-icon-button img, .day19-header-end img { position:absolute; inset:0; width:100%; height:100%;
+  object-fit:fill; pointer-events:none; }
+.day19-back-symbol,.day19-header-end span { position:relative; z-index:1;
+  font:700 35px/1 'Caveat',cursive; color:#302d29; transform:translate(-2px,-2px); }
+.day19-header-end span { font-size:29px; }
+.day17-edit-card.day19-content { max-width:none; margin:0; padding:9px 12px 18px;
+  border:0; border-radius:0; background:transparent; box-shadow:none; }
+.day19-content .day17-edit-project-label { font:600 12px/1.2 var(--font); }
+.day19-content .day17-edit-project-name { margin:2px 0 10px; font:700 25px/1.07 'Caveat',cursive; }
+.day19-preview-frame { border:2px solid #665f55; box-shadow:5px 6px 0 rgba(88,78,63,.20),
+  0 0 0 3px rgba(255,255,255,.45) inset; padding:11px; background:#fffdf7; }
+/* Day 19.1: FIT ONLY inside the new generator's Polaroid, never in Home or Camera.
+   The image is centered, keeps its natural aspect ratio, and its LONGER constrained
+   dimension fits inside the preview with an 8px inner breathing space.
+   Absolute positioning removes the image from Grid's intrinsic track sizing,
+   preventing large source dimensions from enlarging/cropping the preview. */
+.day19-content .day17-edit-preview-placeholder { height:clamp(185px,35dvh,338px);
+  position:relative; overflow:hidden; min-width:0; min-height:0;
+  border:1px solid #98928a; border-radius:0; background:#f5f2ed; }
+.day19-content #day18-original-preview {
+  position:absolute; top:8px; left:8px; width:calc(100% - 16px); height:calc(100% - 16px);
+  max-width:calc(100% - 16px); max-height:calc(100% - 16px);
+  display:block; object-fit:contain; object-position:center center;
+  border-radius:0; background:transparent;
+}
+.day19-content .day18-preview-note { min-height:22px; margin:10px 0 13px;
+  color:#625a52; font:12px/1.45 var(--font); }
+.day19-controls { padding:0; border:0; min-width:0; margin:0; text-align:left; }
+.day19-controls-title { width:100%; padding:0 0 4px; text-align:center;
+  font:700 19px/1.2 'Caveat',cursive; color:#696058; }
+.day19-control-heading { text-align:left; font:700 20px/1.05 'Caveat',cursive;
+  margin:9px 0 5px; color:#4d453e; }
+.day19-style-list,.day19-preset-list { display:grid; gap:4px; width:100%; }
+.day19-style-list { grid-template-columns:repeat(4,minmax(0,1fr)); }
+.day19-preset-list { grid-template-columns:repeat(3,minmax(0,1fr)); }
+.day19-chip { position:relative; display:grid; place-items:center;
+  width:100%; min-width:0; height:39px; padding:0 4px; border:0; background:transparent;
+  color:#39342d; font:700 clamp(16px,4.7vw,20px)/1 'Caveat',cursive;
+  white-space:nowrap; opacity:1; }
+.day19-chip img { position:absolute; inset:0; width:100%; height:100%; object-fit:fill; pointer-events:none; }
+.day19-chip span { position:relative; z-index:1; white-space:nowrap; }
+.day19-chip.day19-chip-selected::after { content:""; position:absolute; z-index:0;
+  left:5px; right:7px; top:5px; bottom:8px; border-radius:999px;
+  background:rgba(66,60,53,.18); box-shadow:inset 0 0 0 1px rgba(62,55,48,.25); pointer-events:none; }
+.day19-controls :disabled { opacity:1; cursor:not-allowed; }
+.day19-slider-group { margin-top:12px; }
+.day19-slider-group label { display:flex; justify-content:space-between; gap:12px; color:#494139;
+  font:700 22px/1.1 'Caveat',cursive; }
+.day19-slider-group output { color:#645c54; font-size:18px; }
+.day19-slider-group input[type='range'] { display:block; width:100%; margin:7px 0 0;
+  height:24px; accent-color:#736c63; appearance:none; -webkit-appearance:none; background:transparent; }
+.day19-slider-group input[type='range']::-webkit-slider-runnable-track { height:6px;
+  border:1px solid #6d655d; border-radius:99px;
+  background:repeating-linear-gradient(135deg,#c1bab0 0 3px,#e6e0d6 3px 6px); }
+.day19-slider-group input[type='range']::-webkit-slider-thumb { -webkit-appearance:none;
+  width:25px; height:25px; margin-top:-11px; border-radius:50%; border:2px solid #57514b;
+  background:#b5aea4; box-shadow:2px 2px 0 #888076; }
+.day19-slider-group input[type='range']::-moz-range-track { height:6px; border:1px solid #6d655d;
+  border-radius:99px; background:#c1bab0; }
+.day19-slider-group input[type='range']::-moz-range-thumb { width:22px; height:22px;
+  border:2px solid #57514b; border-radius:50%; background:#b5aea4; }
+.day19-scale { display:flex; justify-content:space-between; padding:0 3px;
+  font:700 18px/1.1 'Caveat',cursive; }
+.day19-bottom-controls { display:grid; grid-template-columns:minmax(0,.95fr) minmax(0,1.05fr);
+  gap:12px; margin-top:13px; align-items:end; }
+.day19-filter-options { display:flex; gap:8px; justify-content:space-between; }
+.day19-filter-option { width:50%; min-width:0; padding:0; position:relative;
+  min-height:71px; border:0; background:transparent; color:#494139; display:flex;
+  align-items:center; flex-direction:column; }
+.day19-filter-option img { width:49px; height:49px; pointer-events:none; }
+.day19-filter-symbol { position:absolute; top:7px; left:50%; transform:translateX(-50%);
+  font:700 29px/1 'Caveat',cursive; color:#34302b; }
+.day19-filter-option small { font:700 17px/1.12 'Caveat',cursive; white-space:nowrap; }
+.day19-line-control { margin:0; }
+.day19-line-labels { display:flex; justify-content:space-between; gap:3px;
+  font:700 15px/1 'Caveat',cursive; }
+.day19-limits-note { margin:18px auto 10px; max-width:40ch;
+  text-wrap:pretty; font:12px/1.45 var(--font); color:#5f5952; }
+.day19-draw-button { position:relative; display:grid; place-items:center;
+  width:min(100%,310px); height:68px; margin:8px auto 4px; border:0; padding:0;
+  background:transparent; color:#514a43; cursor:not-allowed; opacity:.75; }
+.day19-draw-button img { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; }
+.day19-draw-button span { position:relative; font:700 33px/1 'Caveat',cursive; }
+.day19-return { margin-top:4px; padding:6px 13px; min-height:44px; font-size:17px;
+  box-shadow:none; border:1px solid #918a82; background:rgba(255,255,255,.75); }
+@media (max-width:380px) {
+  .day17-edit-screen { padding-left:10px; padding-right:10px; }
+  .day17-edit-card.day19-content { padding-left:5px; padding-right:5px; }
+  .day19-chip { font-size:clamp(15px,4.4vw,18px); }
+  .day19-bottom-controls { gap:8px; }
+  .day19-filter-options { gap:3px; }
+  .day19-filter-option small { font-size:15px; }
+  .day19-line-labels { font-size:13px; }
+}
+@media (prefers-reduced-motion: reduce) { .day19-editor * { scroll-behavior:auto; } }
+
+
+/* Day 19.2: scoped, opt-in image preview overlay. Gallery and Drawing untouched. */
+.day19-preview-frame { position:relative; }
+.day19-preview-zoom { position:absolute; z-index:2; top:15px; right:15px;
+  width:44px; height:44px; padding:4px; display:grid; place-items:center;
+  border:0; background:transparent; border-radius:11px; cursor:pointer;
+  touch-action:manipulation; }
+.day19-preview-zoom img { width:100%; height:100%; object-fit:contain;
+  pointer-events:none; filter:drop-shadow(0 1px 1px rgba(0,0,0,.22)); }
+.day19-preview-zoom:disabled { opacity:.48; cursor:default; }
+.day19-preview-zoom:focus-visible, .day19-lightbox-close:focus-visible {
+  outline:3px solid #fff; outline-offset:2px; box-shadow:0 0 0 5px #3c352f; }
+.day19-image-lightbox[hidden] { display:none !important; }
+.day19-image-lightbox { position:fixed; inset:0; z-index:2300;
+  width:100%; height:100dvh; overflow:hidden; overscroll-behavior:contain;
+  background:rgba(12,11,12,.93); display:grid; place-items:center; }
+.day19-lightbox-panel { position:relative; display:flex; align-items:center; justify-content:center;
+  width:100%; height:100%; min-width:0; min-height:0;
+  padding:calc(env(safe-area-inset-top,0px) + 62px) 12px
+    calc(env(safe-area-inset-bottom,0px) + 20px); }
+#day19-lightbox-image { display:block; width:auto; height:auto;
+  max-width:100%; max-height:100%; min-width:0; min-height:0;
+  object-fit:contain; object-position:center; border-radius:2px; }
+.day19-lightbox-close { position:absolute; z-index:1;
+  top:calc(env(safe-area-inset-top,0px) + 8px);
+  right:calc(env(safe-area-inset-right,0px) + 12px);
+  min-width:46px; min-height:46px; padding:0 0 4px;
+  border:2px solid rgba(255,255,255,.8); border-radius:13px;
+  background:rgba(40,38,38,.85); color:#fff;
+  font:600 38px/1 'Caveat',cursive; cursor:pointer; touch-action:manipulation; }
+body.day19-zoom-open { overflow:hidden; }
+
+/* Day 20: selected graphite states from the supplied SVGs. Scope ONLY to Generator. */
+.day20-controls .day19-style-list { grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; }
+.day20-controls .day19-control-heading { font-size:24px; }
+.day20-controls .day19-chip { height:46px; font-size:clamp(19px,5vw,25px); cursor:pointer; }
+.day20-controls .day19-chip:focus-visible, .day20-line-chip:focus-visible {
+  outline:2px solid #52493f; outline-offset:2px; border-radius:11px;
+}
+.day20-controls .day19-chip.day19-chip-selected::after { display:none; }
+.day20-controls .day19-chip .day20-choice-graphite {
+  inset:7px 10px 8px; width:calc(100% - 20px); height:calc(100% - 15px);
+  border-radius:10px; z-index:1; display:none; opacity:.8;
+}
+.day20-controls .day19-chip.day19-chip-selected .day20-choice-graphite { display:block; }
+.day20-controls .day19-chip span { z-index:2; }
+.day20-controls .day19-chip[aria-pressed="false"] { filter:none; }
+.day20-detail { margin-top:19px; }
+.day20-detail label { font-size:28px; }
+.day20-detail input[type='range']::-webkit-slider-runnable-track {
+  height:7px;
+  background:linear-gradient(to right,#4e463e 0%,#867e73 var(--day20-detail-progress,50%),#e6e0d6 var(--day20-detail-progress,50%),#e6e0d6 100%);
+}
+.day20-detail-pencil { display:block; position:relative; margin:-15px 0 13px;
+  width:var(--day20-detail-progress,50%); max-width:100%; height:5px;
+  object-fit:fill; opacity:.5; pointer-events:none; }
+.day20-detail .day19-scale { height:27px; display:block; padding:0; }
+.day20-detail .day19-scale img { width:100%; height:100%; object-fit:fill; pointer-events:none; }
+.day20-lines { margin-top:14px; }
+.day20-line-options { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:7px; }
+.day20-line-chip { position:relative; min-height:44px; padding:0 3px; border:0; background:transparent;
+  color:#3a332d; cursor:pointer; display:grid; place-items:center; min-width:0;
+  font:700 clamp(18px,5vw,24px)/1 'Caveat',cursive; }
+.day20-line-chip img { position:absolute; inset:0; width:100%; height:100%; object-fit:fill; pointer-events:none; }
+.day20-line-chip span { position:relative; z-index:2; }
+.day20-line-chip .day20-line-graphite { display:none; z-index:1; opacity:.8;
+  inset:8px 7px; width:calc(100% - 14px); height:calc(100% - 16px); border-radius:8px; }
+.day20-line-chip.day20-line-selected .day20-line-graphite { display:block; }
+.day20-compare-indicator { position:absolute; z-index:1; left:12px; top:12px;
+  border-radius:7px; background:rgba(253,251,245,.93); border:1px solid #84776c;
+  padding:3px 8px; font:700 17px/1.1 'Caveat',cursive; pointer-events:none; }
+.day20-compare-indicator[hidden] { display:none!important; }
+#day18-preview-window { touch-action:pan-y; -webkit-touch-callout:none; user-select:none; -webkit-user-select:none; }
+.day20-holding-original { outline:2px dashed rgba(65,57,50,.65); outline-offset:-2px; }
+.day20-controls .day19-controls-title { font-size:15px; opacity:.82; }
+@media (max-width:380px) {
+  .day20-controls .day19-style-list { gap:4px; }
+  .day20-line-options { gap:3px; }
+  .day20-line-chip { font-size:18px; }
+}
+
+
+/* Day 20 Figma fidelity correction (v0.20.1): exact uploaded user SVGs.
+   One-viewport layout; overrides only Generator. Home, Drawing and IndexedDB untouched. */
+.day20-visually-hidden,
+.day20-figma-screen .day17-edit-project-label,
+.day20-figma-screen .day17-edit-project-name,
+.day20-figma-screen .day19-return,
+.day20-figma-screen .day18-preview-note,
+.day20-figma-screen .day19-limits-note {
+  position:absolute!important; width:1px!important; height:1px!important;
+  margin:0!important; padding:0!important; overflow:hidden!important;
+  clip-path:inset(50%)!important; white-space:nowrap!important;
+  border:0!important;
+}
+.day20-figma-screen {
+  height:100dvh; overflow:hidden; overscroll-behavior:none;
+  padding:calc(env(safe-area-inset-top,0px) + 3px) max(9px, env(safe-area-inset-right,0px))
+    calc(env(safe-area-inset-bottom,0px) + 7px) max(9px, env(safe-area-inset-left,0px));
+  background:#fbfaf7;
+  background-image:none;
+}
+.day20-figma-layout {
+  box-sizing:border-box; width:min(100%,385px); height:100%; min-height:0;
+  margin-inline:auto; display:grid; gap:clamp(5px,1.05dvh,11px);
+  grid-template-rows:51px minmax(0,1fr);
+}
+.day20-figma-screen .day19-header {
+  position:relative; width:min(100%,353px); height:51px; min-height:51px;
+  margin:0 auto; padding:0; display:block; max-width:none; gap:0;
+}
+.day20-figma-header-art {position:absolute; inset:0; display:block; width:100%; height:100%; object-fit:fill; pointer-events:none;}
+.day20-figma-screen .day19-header h2 {
+  position:absolute; top:50%; left:50%; transform:translate(-50%,-50%);
+  margin:0; width:calc(100% - 115px); text-align:center; overflow:visible;
+  font:700 clamp(27px,5.8dvh,36px)/1 'Caveat',cursive; color:#3d3935;
+  white-space:nowrap; overflow-wrap:normal; pointer-events:none;
+}
+.day20-figma-screen .day19-icon-button.day20-figma-back {
+  position:absolute; top:0; left:0; width:53px; min-width:53px; height:51px;
+  background:transparent; cursor:pointer; border:0; padding:0;
+}
+.day20-figma-screen .day19-icon-button.day20-figma-back:focus-visible {outline:2px solid #4d453c; outline-offset:1px; border-radius:13px;}
+.day20-figma-screen .day17-edit-card.day19-content {
+  box-sizing:border-box; min-width:0; min-height:0; height:100%; max-width:none;
+  border:0; box-shadow:none; background:transparent; padding:0; margin:0;
+  display:grid; justify-items:center; align-items:center;
+  grid-template-rows:minmax(0,1fr) auto auto;
+  gap:clamp(3px, .8dvh,9px);
+}
+/* The photo always fits the original Figma 346x368 Polaroid, with the same inset.
+   At short viewports the entire frame scales DOWN rather than scrolling. */
+.day20-figma-screen .day19-preview-frame.day20-figma-polaroid {
+  position:relative; box-sizing:border-box; width:auto; height:100%; min-height:0;
+  max-width:100%; aspect-ratio:346/368;
+  border:0; padding:0; background:transparent; box-shadow:none; overflow:visible;
+}
+.day20-figma-polaroid-art {position:absolute; inset:0; width:100%; height:100%; object-fit:fill; pointer-events:none; z-index:1;}
+.day20-figma-screen .day19-content .day17-edit-preview-placeholder {
+  position:absolute; left:7.6%; right:7.9%; top:7.5%; bottom:21.3%;
+  width:auto; height:auto; min-width:0; min-height:0; display:grid; place-items:center;
+  margin:0; padding:0; border:0; background:transparent; border-radius:0; overflow:hidden;
+  box-shadow:none; z-index:0;
+}
+.day20-figma-screen .day19-content #day18-original-preview {
+  position:absolute; inset:0; top:0; left:0; width:100%; height:100%;
+  max-width:100%; max-height:100%; padding:0; margin:0;
+  object-fit:contain; object-position:center center; border:0; border-radius:0;
+  background:transparent;
+}
+.day20-figma-screen #day18-preview-empty {font-size:0;}
+.day20-figma-screen .day19-preview-zoom {z-index:3; top:8%; right:9%; width:42px; height:42px; padding:4px;}
+.day20-figma-screen .day19-preview-zoom img {width:100%;height:100%;}
+/* Exact Figma groups: 344x44 styles, 329x15 rail, 329x32 numbers, 240x30 lines. */
+.day20-figma-screen .day19-controls.day20-figma-controls {
+  box-sizing:border-box; display:flex; flex-direction:column; justify-content:space-between;
+  width:min(100%,344px); min-height:0; height:clamp(158px,24.5dvh,205px);
+  padding:0; border:0; margin:0; text-align:left; overflow:visible;
+}
+.day20-figma-screen .day19-style-list.day20-figma-styles {
+  flex:0 0 auto; width:100%; height:44px; padding:0;
+  display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:0;
+  background:none;
+}
+.day20-figma-screen .day19-style-list .day19-chip {
+  box-sizing:border-box; display:grid; place-items:center; width:100%; height:44px;
+  min-width:0; border:0; padding:0 2px; background:transparent;
+  font:700 clamp(22px,5.1vw,29px)/1 'Caveat',cursive; color:#48413b;
+  cursor:pointer; opacity:1;
+}
+.day20-figma-screen .day19-chip.day19-chip-selected::after {display:none;}
+.day20-figma-screen .day19-chip .day20-choice-graphite {
+  display:none; z-index:1; width:79px; max-width:85%; height:24px;
+  inset:auto; border:0; border-radius:0; opacity:.72; object-fit:fill;
+}
+.day20-figma-screen .day19-chip.day19-chip-selected .day20-choice-graphite {display:block;}
+.day20-figma-screen .day19-chip span {z-index:2;}
+.day20-figma-screen .day19-slider-group.day20-figma-detail {
+  box-sizing:border-box; display:flex; flex-direction:column; gap:0;
+  width:min(100%,329px); min-height:0; padding:0; margin:0 auto;
+}
+.day20-figma-screen .day20-figma-detail label {
+  width:100%; height:clamp(28px,4dvh,38px); margin:0; display:block; padding:0;
+  font:700 clamp(27px,4.35dvh,36px)/1 'Caveat',cursive; color:#433f3a;
+}
+.day20-figma-screen .day20-figma-detail-track {
+  position:relative; box-sizing:border-box; height:31px; width:100%; min-height:31px; margin:0;
+}
+.day20-figma-slider-rail {position:absolute; width:100%; height:15px; top:8px; left:0; object-fit:fill; pointer-events:none;}
+.day20-figma-slider-thumb {position:absolute; left:var(--day20-detail-progress,50%); top:50%;
+  transform:translate(-50%,-50%); width:27px; height:28px; object-fit:contain; pointer-events:none; z-index:2;}
+.day20-figma-screen .day20-figma-detail-track #day19-detail-slider {
+  appearance:none; -webkit-appearance:none; position:absolute; inset:0; width:100%; height:31px;
+  margin:0; border:0; outline:none; background:transparent; z-index:3; cursor:pointer; touch-action:pan-x;
+}
+.day20-figma-screen .day20-figma-detail-track #day19-detail-slider::-webkit-slider-runnable-track {background:transparent; height:31px; border:0;}
+.day20-figma-screen .day20-figma-detail-track #day19-detail-slider::-webkit-slider-thumb {appearance:none; -webkit-appearance:none;
+  width:27px; height:31px; margin:0; background:transparent; border:0; box-shadow:none;}
+.day20-figma-screen .day20-figma-detail-track #day19-detail-slider::-moz-range-track {background:transparent;border:0;height:31px;}
+.day20-figma-screen .day20-figma-detail-track #day19-detail-slider::-moz-range-thumb {width:27px;height:31px;background:transparent;border:0;}
+.day20-figma-screen .day20-figma-scale.day19-scale {
+  width:100%; height:32px; min-height:32px; display:block; padding:0; margin:0;
+}
+.day20-figma-screen .day20-figma-scale img {width:100%; height:100%; object-fit:fill; display:block;}
+.day20-figma-screen .day20-figma-lines {width:100%; height:30px; min-height:30px;
+  display:flex; justify-content:space-between; align-items:center; gap:7px; padding:0; margin:0;}
+.day20-figma-screen .day20-figma-lines .day19-control-heading {margin:0; flex:1; width:0;
+  font:700 clamp(26px,4.1dvh,33px)/1 'Caveat',cursive; color:#413a35;}
+.day20-figma-screen .day20-line-options {
+  flex:0 0 69.767%; width:69.767%; height:30px; min-width:0; margin:0;
+  display:grid; gap:0; grid-template-columns:repeat(3,minmax(0,1fr));
+  background:none;
+}
+.day20-figma-screen .day20-line-chip {
+  display:grid; place-items:center; box-sizing:border-box; padding:0;
+  min-height:30px; height:30px; min-width:0; width:100%; border:0;
+  font:700 clamp(17px,4.2vw,22px)/1 'Caveat',cursive; background:transparent; cursor:pointer;
+}
+.day20-figma-screen .day20-line-chip .day20-line-graphite {
+  display:none; z-index:1; position:absolute; width:66px; max-width:86%; height:24px;
+  inset:auto; object-fit:fill; opacity:.72; border-radius:0;
+}
+.day20-figma-screen .day20-line-chip.day20-line-selected .day20-line-graphite {display:block;}
+.day20-figma-screen .day20-figma-draw {
+  width:min(100%,264px); height:clamp(51px,8.45dvh,71px); min-height:0;
+  padding:0; margin:0 auto; display:block; border:0; background:transparent;
+  box-shadow:none; opacity:1; cursor:not-allowed;
+}
+.day20-figma-screen .day20-figma-draw img {position:static; display:block; width:100%; height:100%; object-fit:fill;}
+.day20-figma-screen .day20-figma-draw:disabled {opacity:1;filter:none;}
+@media(max-height:730px) {
+  .day20-figma-screen .day20-figma-controls {height:clamp(154px,25dvh,190px);}
+  .day20-figma-screen .day20-figma-detail label {height:28px;font-size:27px;}
+  .day20-figma-screen .day20-figma-draw {height:54px;}
+}
+
+/* v0.20.1 geometry and exact Figma lettering refinement. */
+.day20-figma-screen .day20-figma-content .day20-figma-polaroid {
+  box-sizing:border-box; justify-self:center; align-self:center;
+  width:min(100%,346px,calc((100dvh - 361px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px))*0.9402174));
+  height:auto; max-height:100%; aspect-ratio:346 / 368;
+}
+.day20-figma-screen .day19-header h2.day20-visually-hidden {
+  position:absolute!important; width:1px!important; height:1px!important;
+  overflow:hidden!important; clip-path:inset(50%)!important;
+  white-space:nowrap!important; margin:0!important; padding:0!important;
+}
+.day20-figma-screen .day20-figma-controls {
+  position:relative; box-sizing:border-box; flex:none; width:min(100%,344px);
+  height:auto; aspect-ratio:344/205.16; min-height:0;
+  padding:0; margin:0; display:block; border:0; overflow:visible;
+}
+.day20-figma-controls-art {position:absolute; top:0; left:0; width:100%; height:100%; object-fit:fill; pointer-events:none;}
+.day20-figma-screen .day19-style-list.day20-figma-styles {
+  position:absolute; inset:0 auto auto 0; width:100%; height:21.45%;
+  display:block; background:none; padding:0; margin:0;
+}
+.day20-figma-screen .day19-style-list .day19-chip {
+  position:absolute; top:0; width:30.814%; height:100%; display:grid;
+  place-items:center; padding:0; margin:0; border:0;
+  background:transparent; cursor:pointer;
+}
+.day20-figma-screen .day19-style-list .day19-chip:nth-child(1) {left:0;}
+.day20-figma-screen .day19-style-list .day19-chip:nth-child(2) {left:34.593%;}
+.day20-figma-screen .day19-style-list .day19-chip:nth-child(3) {left:69.186%;}
+.day20-figma-screen .day19-style-list .day19-chip .day20-choice-graphite {
+  display:none; position:absolute; inset:6px 0 auto 0; margin:auto;
+  width:81%; max-width:81%; height:25px; object-fit:fill;
+  mix-blend-mode:multiply; opacity:.4; z-index:2; pointer-events:none;
+}
+.day20-figma-screen .day19-style-list .day19-chip.day19-chip-selected .day20-choice-graphite {display:block;}
+.day20-figma-screen .day20-figma-detail {
+  position:absolute; top:46.79%; left:2.325%; width:95.64%; height:15.11%;
+  margin:0; padding:0; display:block;
+}
+.day20-figma-screen .day20-figma-detail-track {position:relative; width:100%; height:100%; margin:0; padding:0;}
+.day20-figma-screen .day20-figma-slider-thumb {top:49%; width:29px; height:30px; left:calc(var(--day20-detail-progress,50%) + 3px);}
+.day20-figma-screen .day20-figma-detail-track #day19-detail-slider,
+.day20-figma-screen .day20-figma-detail-track #day19-detail-slider::-webkit-slider-runnable-track {height:100%;}
+.day20-figma-screen .day20-figma-lines {position:absolute; top:85.77%; left:29.07%;
+  width:69.767%; height:14.62%; min-height:0; margin:0; padding:0; display:block;}
+.day20-figma-screen .day20-line-options {width:100%; height:100%; display:block; background:none;}
+.day20-figma-screen .day20-line-chip {position:absolute; top:0; height:100%; min-height:0;
+  padding:0; margin:0; display:grid; place-items:center; background:transparent; cursor:pointer;}
+.day20-figma-screen .day20-line-chip:nth-child(1) {left:0; width:27.5%;}
+.day20-figma-screen .day20-line-chip:nth-child(2) {left:32.5%; width:32.917%;}
+.day20-figma-screen .day20-line-chip:nth-child(3) {left:70.417%; width:29.583%;}
+.day20-figma-screen .day20-line-chip .day20-line-graphite {
+  display:none; position:absolute; inset:3px 0 auto 0; margin:auto;
+  width:85%; height:24px; max-width:85%; mix-blend-mode:multiply;
+  object-fit:fill; opacity:.4; z-index:2; pointer-events:none;
+}
+.day20-figma-screen .day20-line-chip.day20-line-selected .day20-line-graphite {display:block;}
+.day20-figma-screen .day20-figma-content {grid-template-rows:minmax(0,1fr) auto auto;}
+@media (max-height:735px) {
+  .day20-figma-screen .day20-figma-controls {height:auto; aspect-ratio:344 /205.16;}
+}
+
+/* Comparison is gesture-only; no visible "Оригинал" badge in Figma UI. */
+.day20-figma-screen .day20-compare-indicator {display:none!important;}
+/* Keep the magnifier's pre-existing 15px corner placement on the new Figma Polaroid. */
+.day20-figma-screen .day19-preview-zoom {top:15px; right:15px;}
+/* The exact paper texture from Home_Screen (2).svg, without the phone bezel / island. */
+.day20-figma-screen {background:#fbfaf7 url('./ui/generator/figma-paper.svg') center / cover no-repeat;}
+.day20-figma-screen .day20-choice-graphite,
+.day20-figma-screen .day20-line-graphite {opacity:.65;}
+
+
+/* Day 20.2: exact user-delivered graphite variants; labels stay in Figma vector foreground.
+   This block deliberately overrides v0.20.1 only within the Generator screen. */
+.day20-figma-screen {
+  /* The same image URL as Home, supplied by home.ts on the html element. */
+  background-color:#f6f6f6;
+  background-image:var(--sketchy-home-image, url('./ui/home-background.png'));
+  background-size:cover; background-position:center center; background-repeat:no-repeat;
+  padding-bottom:calc(env(safe-area-inset-bottom,0px) + 8px);
+}
+/* Home wallpaper overrides the previous extracted Figma-paper background. */
+.day20-figma-screen .day20-figma-controls-art {
+  z-index:3; pointer-events:none;
+}
+.day20-figma-screen .day19-style-list.day20-figma-styles,
+.day20-figma-screen .day20-figma-lines { z-index:2; }
+.day20-figma-screen .day19-style-list .day19-chip,
+.day20-figma-screen .day20-line-chip { position:absolute; z-index:1; }
+.day20-figma-screen .day19-style-list .day19-chip .day20-choice-graphite,
+.day20-figma-screen .day20-line-chip .day20-line-graphite,
+.day20-figma-screen .day19-style-list .day19-chip.day19-chip-selected .day20-choice-graphite,
+.day20-figma-screen .day20-line-chip.day20-line-selected .day20-line-graphite {
+  display:block; position:absolute; inset:0; margin:0;
+  width:100%; height:100%; max-width:none; max-height:none;
+  object-fit:fill; opacity:1; mix-blend-mode:normal; pointer-events:none;
+}
+/* Foreground vector lettering remains dark and crisp on top of whichever SVG art is selected. */
+.day20-figma-screen .day20-figma-detail {z-index:4;}
+.day20-figma-screen .day20-figma-detail-track {position:relative; isolation:isolate;}
+.day20-figma-screen .day20-figma-slider-fill {
+  position:absolute; left:0; top:19.355%; width:100%; height:48.387%;
+  object-fit:fill; pointer-events:none; display:block; z-index:4;
+  -webkit-clip-path:inset(0 calc(100% - var(--day20-detail-progress,50%)) 0 0 round 999px);
+  clip-path:inset(0 calc(100% - var(--day20-detail-progress,50%)) 0 0 round 999px);
+}
+.day20-figma-screen .day20-figma-slider-thumb {
+  z-index:5; left:clamp(12px, var(--day20-detail-progress,50%), calc(100% - 12px));
+}
+.day20-figma-screen #day19-detail-slider { z-index:6; }
+/* The magnifier belongs to the photo aperture, not the outside frame contour. */
+.day20-figma-screen .day19-preview-zoom {
+  top:10%; right:11.8%; width:34px; height:34px; padding:2px;
+  border:0; background:transparent; z-index:5;
+}
+.day20-figma-screen .day19-preview-zoom img {width:100%;height:100%;object-fit:contain;}
+/* Controlled micro spacing — photo + settings slightly higher; Draw a little lower. */
+.day20-figma-screen .day20-figma-content .day20-figma-polaroid {transform:translateY(-4px);}
+.day20-figma-screen .day20-figma-controls {transform:translateY(-5px);}
+.day20-figma-screen .day20-figma-draw {transform:translateY(2px);}
+
+
+/* Day 20.3: approved iPhone micro-spacing. No resize/repaint of Figma assets.
+   Move labels and the aligned interactive hit areas together; maintain one viewport. */
+.day20-figma-screen .day20-figma-controls { transform:translateY(-10px); }
+.day20-figma-screen .day19-style-list.day20-figma-styles { transform:translateY(-6px); }
+.day20-figma-screen .day20-figma-lines { transform:translateY(4px); }
+.day20-figma-screen .day20-figma-draw { transform:translateY(5px); }
+
+
+/* Day 21 — tiny camera image menu. Original camera button/slider art stays intact.
+   The editor sits above the unchanged live camera (z-index 1800 > 1200).
+   The photo picker is still invoked synchronously from a user tap. */
+.sketch-camera-change-menu[hidden] { display:none !important; }
+.drawing-screen .sketch-camera-change-menu {
+  position:absolute; right:max(18px,env(safe-area-inset-right,0px));
+  top:calc(env(safe-area-inset-top,0px) + 65px);
+  width:min(240px,calc(100vw - 36px)); z-index:20;
+  display:grid; gap:5px; padding:9px;
+  background:#faf8f1 url('./ui/home-background.png') center / cover;
+  border:1.5px solid #534c45; border-radius:17px;
+  box-shadow:3px 5px 0 rgba(0,0,0,.32),0 12px 32px rgba(0,0,0,.28);
+  color:#38332e;
+}
+.drawing-screen .sketch-camera-change-menu button {
+  width:100%; min-height:47px; color:#342f29;
+  background:rgba(255,255,255,.84); border:1.5px solid #78716a;
+  border-radius:12px; font:700 22px/1.15 'Caveat',cursive;
+  text-align:center; padding:8px; touch-action:manipulation;
+}
+.drawing-screen .sketch-camera-change-menu button:active { background:#ddd7cd; }
+.drawing-screen .sketch-camera-change-menu button:focus-visible {
+  outline:3px solid #37302a; outline-offset:2px;
+}
+
+/* Day 22: temporary processing indicator, only while a real Python job is active.
+ * No change to the fixed Figma geometry or persistent labels. */
+.day20-figma-screen #day18-preview-window.day22-processing::after {
+  content: 'Генериране…';
+  position: absolute;
+  bottom: 8px; left: 50%; transform: translateX(-50%);
+  z-index: 3; padding: 5px 10px;
+  border: 1px solid #777; border-radius: 18px;
+  color: #333; background: rgba(255,255,255,.93);
+  font: 600 12px sans-serif; white-space: nowrap;
+  pointer-events: none;
+}
+
+.day20-figma-screen #day18-preview-window.day22-failed::after {
+  content: 'Няма готова скица · опитай пак';
+  position:absolute; bottom:8px; left:50%; transform:translateX(-50%); z-index:3;
+  padding:5px 10px; border-radius:14px; background:rgba(255,255,255,.95);
+  border:1px solid #777; font:600 11px sans-serif; color:#333; white-space:nowrap;
+  pointer-events:none;
+}
+
+
+/* Day 28.1: the editor alone sizes the decoded original/PNG using BOTH axes.
+   Dynamic pixel dimensions are set from naturalWidth/naturalHeight on each load.
+   object-fit:contain is a Safari-safe fallback until the image is decoded.
+   Do not alter the original Figma frame, Home thumbnails or camera overlay. */
+.day20-figma-screen .day19-content #day18-original-preview {
+  box-sizing:border-box; object-fit:contain; object-position:center center;
+  max-width:100%; max-height:100%;
+}
